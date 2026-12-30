@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Nordvik Kontorservice · IT-support{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% block body_class %}app-page{% endblock %}">
+  {% if session.get('username') %}
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('dashboard') }}">
+      <span class="brand-kicker">NORDVIK<br>KONTORSERVICE</span>
+      <span class="brand-it">IT</span>
+    </a>
+    <div class="header-user">
+      <span class="user-label">Innlogget som <strong>{{ session.get('username') }}</strong></span>
+      <a class="logout-link" href="{{ url_for('logout') }}">Logg ut <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  {% endif %}
+
+  <main class="main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-list" aria-live="polite">
+          {% for category, message in messages %}
+            <div class="flash-message {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

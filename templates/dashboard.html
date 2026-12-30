@@ -1,0 +1,311 @@
+
+{% extends 'base.html' %}
+{% block title %}Oversikt · IT-support{% endblock %}
+{% block content %}
+
+<div class="dashboard-shell">
+
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow">ARBEIDSOMRÅDE</div>
+      <h1>Hei, {{ username }}</h1>
+      <p class="muted">Her er oversikten over IT-supportsakene.</p>
+    </div>
+    <div class="date-chip">{{ problems|length }} registrerte saker</div>
+  </div>
+
+  {% if role == 'ansatt' %}
+  <section class="panel form-panel">
+    <div class="section-title">
+      <div>
+        <div class="eyebrow">NY HENVENDELSE</div>
+        <h2>Registrer et IT-problem</h2>
+      </div>
+    </div>
+
+    <form method="post" action="{{ url_for('add_problem') }}" class="problem-form">
+      <div class="field">
+        <label for="title">Kort tittel</label>
+        <input id="title" name="title" placeholder="F.eks. Kan ikke koble til skriver" maxlength="120" required>
+      </div>
+
+      <div class="field">
+        <label for="description">Beskrivelse</label>
+        <textarea id="description" name="description" rows="3" placeholder="Beskriv hva som skjer, og hva du allerede har prøvd ..." required></textarea>
+      </div>
+
+      <div class="form-actions">
+        <span class="muted small">Saken registreres med dato og klokkeslett automatisk.</span>
+        <button class="btn primary" type="submit">Send inn sak <span>→</span></button>
+      </div>
+    </form>
+  </section>
+  {% endif %}
+
+  {% if role == 'it_medarbeider' %}
+  <section class="panel">
+    <div class="section-title">
+      <div>
+        <div class="eyebrow">MIN ARBEIDSLISTE</div>
+        <h2>Mine aktive tildelinger</h2>
+      </div>
+      <span class="count-pill">{{ mine_problemer|length }} aktive</span>
+    </div>
+
+    {% if mine_problemer %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Sak</th>
+            <th>Problem</th>
+            <th>Status</th>
+            <th>Registrert</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in mine_problemer %}
+          <tr>
+            <td class="id-cell">#{{ p.id }}</td>
+            <td>
+              <strong>{{ p.tittel }}</strong>
+              <small class="table-sub">{{ p.beskrivelse }}</small>
+            </td>
+            <td>
+              <span class="status {{ 'resolved' if p.status == 'Løst' else 'progress' if p.status == 'Under behandling' else 'open' }}">
+                {{ p.status }}
+              </span>
+            </td>
+            <td>{{ p.opprettet }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <span>✓</span>
+      <strong>Ingen aktive tildelinger</strong>
+      <p>Du har ingen åpne saker akkurat nå.</p>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if role == 'administrator' %}
+  <section class="panel workload-panel">
+    <div class="section-title">
+      <div>
+        <div class="eyebrow">RESSURSOVERSIKT</div>
+        <h2>IT-medarbeidernes arbeidsmengde</h2>
+      </div>
+      <span class="count-pill">{{ staff|length }} medarbeidere</span>
+    </div>
+
+    <div class="workload-grid">
+      {% for person in staff %}
+      <div class="workload-card">
+        <div class="avatar">{{ person[:2] }}</div>
+        <div class="workload-info">
+          <strong>{{ person }}</strong>
+          <small>{{ 'Ledig' if active_assignments(person) == 0 else 'Har aktive saker' }}</small>
+        </div>
+        <span class="workload-number">{{ active_assignments(person) }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="panel">
+    <div class="section-title">
+      <div>
+        <div class="eyebrow">SAKSBEHANDLING</div>
+        <h2>Alle IT-problemer</h2>
+      </div>
+      <span class="count-pill">{{ problems|length }} saker</span>
+    </div>
+
+    {% if problems %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Sak</th>
+            <th>Problem</th>
+            <th>Registrert av</th>
+            <th>Status</th>
+            <th>Ansvarlig</th>
+            <th>Handlinger</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for p in problems %}
+          <tr>
+            <td class="id-cell">
+              #{{ p.id }}
+              <small class="table-sub">{{ p.opprettet }}</small>
+            </td>
+
+            <td>
+              <strong>{{ p.tittel }}</strong>
+              <small class="table-sub">{{ p.beskrivelse }}</small>
+              <div class="meta-line">
+                Prioritet: {{ p.prioritet or 'Ikke vurdert' }}
+                · Vanskelighetsgrad: {{ p.vanskelighetsgrad or 'Ikke vurdert' }}
+              </div>
+            </td>
+
+            <td>{{ p.registrert_av }}</td>
+
+            <td>
+              <span class="status {{ 'resolved' if p.status == 'Løst' else 'progress' if p.status == 'Under behandling' else 'open' }}">
+                {{ p.status }}
+              </span>
+            </td>
+
+            <td>{{ p.tildelt_til or 'Ikke tildelt' }}</td>
+
+            
+            <td class="actions-cell">
+
+                {% if role == 'administrator' %}
+
+                <div class="admin-actions-grid">
+
+                    <!-- Assign IT employee -->
+                    <form method="post"
+                          action="{{ url_for('assign_problem', problem_id=p.id) }}"
+                          class="assign-form">
+
+                        <select name="employee" aria-label="Velg IT-medarbeider">
+                            {% for person in staff %}
+                            <option value="{{ person }}"
+                                {% if p.tildelt_til == person %}selected{% endif %}>
+                                {{ person }} ({{ active_assignments(person) }})
+                            </option>
+                            {% endfor %}
+                        </select>
+
+                        <button class="btn small-btn" type="submit">Tildel</button>
+                    </form>
+
+                    <!-- Assess difficulty and priority -->
+                    <form method="post"
+                          action="{{ url_for('assess_problem', problem_id=p.id) }}"
+                          class="assessment-form">
+
+                        <select name="difficulty" required>
+                            <option value="" disabled
+                                {% if not p.vanskelighetsgrad %}selected{% endif %}>
+                                Vanskelighetsgrad
+                            </option>
+
+                            {% for d in difficulties %}
+                            <option value="{{ d }}"
+                                {% if p.vanskelighetsgrad == d %}selected{% endif %}>
+                                {{ d }}
+                            </option>
+                            {% endfor %}
+                        </select>
+
+                        <select name="priority" required>
+                            <option value="" disabled
+                                {% if not p.prioritet %}selected{% endif %}>
+                                Prioritet
+                            </option>
+
+                            {% for pr in priorities %}
+                            <option value="{{ pr }}"
+                                {% if p.prioritet == pr %}selected{% endif %}>
+                                {{ pr }}
+                            </option>
+                            {% endfor %}
+                        </select>
+
+                        <button class="btn small-btn" type="submit">
+                            Lagre vurdering
+                        </button>
+                    </form>
+
+                    <!-- Delete problem -->
+                    <form method="post"
+                          action="{{ url_for('delete_problem', problem_id=p.id) }}"
+                          class="delete-form"
+                          onsubmit="return confirm('Er du sikker på at du vil slette sak #{{ p.id }}?')">
+
+                        <button class="btn danger small-btn" type="submit">
+                            Slett
+                        </button>
+                    </form>
+
+                    <!-- Change status -->
+                    <form method="post"
+                          action="{{ url_for('update_status', problem_id=p.id) }}"
+                          class="status-form">
+
+                        <select name="status">
+                            {% for s in statuses %}
+                            <option value="{{ s }}"
+                                {% if p.status == s %}selected{% endif %}>
+                                {{ s }}
+                            </option>
+                            {% endfor %}
+                        </select>
+
+                        <button class="btn small-btn" type="submit">
+                            Oppdater
+                        </button>
+                    </form>
+
+                </div>
+
+                {% else %}
+
+                <!-- Status change for normal and IT employees -->
+                <form method="post"
+                      action="{{ url_for('update_status', problem_id=p.id) }}"
+                      class="inline-form">
+
+                    <select name="status">
+                        {% for s in statuses %}
+                        <option value="{{ s }}"
+                            {% if p.status == s %}selected{% endif %}>
+                            {{ s }}
+                        </option>
+                        {% endfor %}
+                    </select>
+
+                    <button class="btn small-btn" type="submit">
+                        Oppdater
+                    </button>
+                </form>
+
+                {% endif %}
+
+            </td>
+
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% else %}
+    <div class="empty-state">
+      <span>⌁</span>
+      <strong>Ingen saker registrert ennå</strong>
+      <p>
+        {% if role == 'ansatt' %}
+          Bruk skjemaet over for å registrere den første saken.
+        {% else %}
+          Det vises saker her når ansatte registrerer IT-problemer.
+        {% endif %}
+      </p>
+    </div>
+    {% endif %}
+  </section>
+
+</div>
+{% endblock %}

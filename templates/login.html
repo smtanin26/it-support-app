@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Logg inn · Nordvik IT-support{% endblock %}
+{% block body_class %}login-page{% endblock %}
+{% block content %}
+<section class="login-layout">
+  <div class="left_div" aria-label="Illustrasjon av IT-medarbeider med en ødelagt datamaskin">
+    <img src="{{ url_for('static', filename='images/div_left.webp') }}" alt="Nordvik Kontorservice IT-support">
+  </div>
+
+  <div class="mid_div">
+    <div class="login-card">
+      <div class="login-card-body">
+        <div class="login-heading">
+          
+          <h1><span class="eyebrow">NORDVIK KONTORSERVICE AS</span></h1>
+          <p>Logg inn for å registrere og følge opp IT-saker.</p>
+        </div>
+
+        <form method="post" class="login-form">
+          <label for="role">Brukerrolle</label>
+          <select id="role" name="role" required>
+            <option value="ansatt">Vanlig ansatt</option>
+            <option value="it_medarbeider">IT-medarbeider</option>
+            <option value="administrator">IT-administrator</option>
+          </select>
+
+          <label for="username">Brukernavn</label>
+          <input id="username" name="username" placeholder="Skriv inn brukernavnet ditt" autocomplete="username" required>
+
+          <label for="password">Passord</label>
+          <input id="password" name="password" type="password" placeholder="Skriv inn passordet ditt" autocomplete="current-password" required>
+
+          <button class="btn login-submit" type="submit">LOGG INN</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="right_div" aria-hidden="true">
+    <img src="{{ url_for('static', filename='images/div_right.webp') }}" alt="">
+  </div>
+</section>
+{% endblock %}
