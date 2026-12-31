@@ -2,6 +2,16 @@
 
 En webapp der ansatte kan melde inn IT-problemer, og der IT-avdelingen kan følge opp, fordele og løse sakene. Laget som skoleprosjekt i programvareutvikling.
 
+## Skjermbilder
+
+**Innlogging**
+
+![Innloggingssiden](screenshots/innlogging.png)
+
+**Oversikt for administrator**
+
+![Oversikt med ressurser og IT-saker](screenshots/dashboard.png)
+
 ## Funksjoner
 
 Appen har innlogging med tre roller:
@@ -42,7 +52,7 @@ På macOS/Linux bruker du `python3 -m venv .venv` og `source .venv/bin/activate`
 | IT-medarbeider | `AA` | `1234` |
 | Administrator | `AAA` | `admin123` |
 
-Brukerne er bare for testing. Appen er laget for lokal bruk og er ikke klar for produksjon.
+Velg riktig brukerrolle når du logger inn. Brukerne er bare for testing. Appen er laget for lokal bruk og er ikke klar for produksjon.
 
 ## Diagrammer
 
